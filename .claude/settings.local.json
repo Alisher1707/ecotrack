@@ -5,7 +5,10 @@
       "Bash(npm install:*)",
       "Bash(mongod:*)",
       "Bash(npm run dev:*)",
-      "Bash(taskkill:*)"
+      "Bash(taskkill:*)",
+      "mcp__ide__getDiagnostics",
+      "Bash(npm run lint)",
+      "Bash(timeout 5 curl http://localhost:5000/api/health)"
     ],
     "deny": [],
     "ask": []

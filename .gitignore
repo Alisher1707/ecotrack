@@ -1,27 +1,89 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# dependencies
-/node_modules
+# Dependencies
+node_modules/
+/.pnp
+.pnp.js
+*/node_modules/
 
-# next.js
+# Testing
+/coverage
+.nyc_output/
+
+# Next.js
 /.next/
 /out/
 
-# production
+# Production
 /build
+/dist
 
-# debug
+# Environment variables (keep .env.example)
+.env
+.env*.local
+.env.development
+.env.test
+.env.production
+
+# Debug logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
-.env*
+# Logs
+logs/
+*.log
 
-# vercel
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Local development
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Vercel
 .vercel
 
-# typescript
+# TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Server-specific
+server/logs/
+server/uploads/
+
+# Docker
+.docker/
+
+# Backup files
+*.backup
+*.bak
+
+# Temporary files
+*.tmp
+*.temp
+
+# Database dumps
+*.sql
+*.db
+
+# Security
+.ssh/
+*.pem
+*.key
+!*.pub
