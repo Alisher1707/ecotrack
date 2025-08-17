@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Updated to eco-friendly color palette */
+  --background: oklch(1 0 0); /* Pure white */
+  --foreground: oklch(0.278 0 0); /* Dark gray #374151 */
+  --card: oklch(0.961 0 0); /* Light gray #f1f5f9 */
+  --card-foreground: oklch(0.346 0 0); /* Medium gray #475569 */
+  --popover: oklch(1 0 0); /* White */
+  --popover-foreground: oklch(0.278 0 0); /* Dark gray */
+  --primary: oklch(0.459 0.136 162.4); /* Emerald #059669 */
+  --primary-foreground: oklch(1 0 0); /* White */
+  --secondary: oklch(0.346 0 0); /* Medium gray #475569 */
+  --secondary-foreground: oklch(1 0 0); /* White */
+  --muted: oklch(0.961 0 0); /* Light gray */
+  --muted-foreground: oklch(0.278 0 0); /* Dark gray */
+  --accent: oklch(0.588 0.148 162.4); /* Bright emerald #10b981 */
+  --accent-foreground: oklch(1 0 0); /* White */
+  --destructive: oklch(0.577 0.245 27.325); /* Red for errors */
+  --destructive-foreground: oklch(1 0 0); /* White */
+  --border: oklch(0.922 0 0); /* Light border #e5e7eb */
+  --input: oklch(0.961 0 0); /* Light gray input background */
+  --ring: oklch(0.459 0.136 162.4 / 0.5); /* Primary with opacity */
+  --chart-1: oklch(0.459 0.136 162.4); /* Primary emerald */
+  --chart-2: oklch(0.588 0.148 162.4); /* Bright emerald */
+  --chart-3: oklch(0.678 0.131 162.4); /* Light emerald #4ade80 */
+  --chart-4: oklch(0.851 0.093 162.4); /* Very light emerald #a7f3d0 */
+  --chart-5: oklch(0.941 0.047 162.4); /* Pale emerald #d1fae5 */
+  --radius: 0.5rem;
+  --sidebar: oklch(0.961 0 0); /* Light gray */
+  --sidebar-foreground: oklch(0.278 0 0); /* Dark gray */
+  --sidebar-primary: oklch(0.459 0.136 162.4); /* Primary emerald */
+  --sidebar-primary-foreground: oklch(1 0 0); /* White */
+  --sidebar-accent: oklch(0.588 0.148 162.4); /* Bright emerald */
+  --sidebar-accent-foreground: oklch(1 0 0); /* White */
+  --sidebar-border: oklch(0.922 0 0); /* Light border */
+  --sidebar-ring: oklch(0.459 0.136 162.4 / 0.5); /* Primary with opacity */
+  /* Added custom font family variables for eco-friendly typography */
+  --font-dm-sans: "DM Sans", sans-serif;
+  --font-space-grotesk: "Space Grotesk", sans-serif;
+}
+
+.dark {
+  /* Updated dark mode colors to maintain eco theme */
+  --background: oklch(0.145 0 0); /* Dark background */
+  --foreground: oklch(0.941 0.047 162.4); /* Light emerald text */
+  --card: oklch(0.205 0 0); /* Dark card */
+  --card-foreground: oklch(0.941 0.047 162.4); /* Light emerald */
+  --popover: oklch(0.205 0 0); /* Dark popover */
+  --popover-foreground: oklch(0.941 0.047 162.4); /* Light emerald */
+  --primary: oklch(0.588 0.148 162.4); /* Bright emerald */
+  --primary-foreground: oklch(0.145 0 0); /* Dark text */
+  --secondary: oklch(0.269 0 0); /* Dark secondary */
+  --secondary-foreground: oklch(0.941 0.047 162.4); /* Light emerald */
+  --muted: oklch(0.269 0 0); /* Dark muted */
+  --muted-foreground: oklch(0.708 0 0); /* Medium gray */
+  --accent: oklch(0.678 0.131 162.4); /* Light emerald accent */
+  --accent-foreground: oklch(0.145 0 0); /* Dark text */
+  --destructive: oklch(0.577 0.245 27.325); /* Red */
+  --destructive-foreground: oklch(1 0 0); /* White */
+  --border: oklch(0.269 0 0); /* Dark border */
+  --input: oklch(0.269 0 0); /* Dark input */
+  --ring: oklch(0.588 0.148 162.4 / 0.5); /* Bright emerald with opacity */
+  --chart-1: oklch(0.588 0.148 162.4); /* Bright emerald */
+  --chart-2: oklch(0.678 0.131 162.4); /* Light emerald */
+  --chart-3: oklch(0.851 0.093 162.4); /* Very light emerald */
+  --chart-4: oklch(0.459 0.136 162.4); /* Primary emerald */
+  --chart-5: oklch(0.941 0.047 162.4); /* Pale emerald */
+  --sidebar: oklch(0.205 0 0); /* Dark sidebar */
+  --sidebar-foreground: oklch(0.941 0.047 162.4); /* Light emerald */
+  --sidebar-primary: oklch(0.588 0.148 162.4); /* Bright emerald */
+  --sidebar-primary-foreground: oklch(0.145 0 0); /* Dark text */
+  --sidebar-accent: oklch(0.678 0.131 162.4); /* Light emerald */
+  --sidebar-accent-foreground: oklch(0.145 0 0); /* Dark text */
+  --sidebar-border: oklch(0.269 0 0); /* Dark border */
+  --sidebar-ring: oklch(0.588 0.148 162.4 / 0.5); /* Bright emerald with opacity */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  /* Added custom font family variables for eco-friendly typography */
+  --font-sans: var(--font-dm-sans);
+  --font-heading: var(--font-space-grotesk);
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* Added heading font class for Space Grotesk */
+  .font-heading {
+    font-family: var(--font-heading);
+  }
+}
