@@ -51,7 +51,8 @@ export default function MissionsPage() {
       const response = await apiClient.getMissions(category)
 
       if (response.success && response.data) {
-        setMissions(response.data)
+        const missionData = Array.isArray(response.data) ? response.data : []
+        setMissions(missionData)
       } else {
         throw new Error(response.error || "Failed to load missions")
       }
@@ -68,10 +69,8 @@ export default function MissionsPage() {
 
   const activeMissions = missions.filter((m) => m.status === "active")
   const completedMissions = missions.filter((m) => m.status === "completed")
-  const availableMissions = missions.filter((m) => m.status === "available")
 
   const totalPoints = completedMissions.reduce((sum, mission) => sum + mission.points, 0)
-  const activePoints = activeMissions.reduce((sum, mission) => sum + mission.points, 0)
 
   const filteredMissions = missions
 

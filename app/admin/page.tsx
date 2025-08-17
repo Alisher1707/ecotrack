@@ -93,7 +93,8 @@ export default function AdminDashboard() {
       // Load missions (using regular missions endpoint for now)
       const missionsResponse = await apiClient.getMissions()
       if (missionsResponse.success && missionsResponse.data) {
-        setMissions(missionsResponse.data.slice(0, 10)) // Show first 10 missions
+        const missionData = Array.isArray(missionsResponse.data) ? missionsResponse.data : []
+        setMissions(missionData.slice(0, 10)) // Show first 10 missions
       }
     } catch (error) {
       console.error("Failed to load admin data:", error)

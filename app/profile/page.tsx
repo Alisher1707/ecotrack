@@ -1,12 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ArrowLeft, User, Trophy, Target, Award } from "lucide-react"
 import Link from "next/link"
 import { useAuth } from "@/components/auth/auth-provider"
+import { LoginModal } from "@/components/auth/login-modal"
 import { AchievementGrid } from "@/components/gamification/achievement-grid"
 import { LevelProgress } from "@/components/gamification/level-progress"
 import { StreakTracker } from "@/components/gamification/streak-tracker"
@@ -117,12 +118,60 @@ const mockUserStats: UserStats = {
 }
 
 export default function ProfilePage() {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
   const [achievements] = useState<Achievement[]>(sampleAchievements)
   const [userStats] = useState<UserStats>(mockUserStats)
+  const [showLoginModal, setShowLoginModal] = useState(false)
 
   const unlockedAchievements = achievements.filter((a) => a.unlocked)
   const progressAchievements = achievements.filter((a) => !a.unlocked && a.progress !== undefined)
+
+  useEffect(() => {
+    if (!loading && !user) {
+      setShowLoginModal(true)
+    }
+  }, [user, loading])
+
+  // Show loading state while checking authentication
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-background to-muted flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Show login modal if not authenticated
+  if (!user) {
+    return (
+      <>
+        <div className="min-h-screen bg-gradient-to-br from-background to-muted flex items-center justify-center">
+          <Card className="w-full max-w-md mx-4">
+            <CardHeader className="text-center">
+              <CardTitle className="font-heading text-2xl">Access Required</CardTitle>
+              <CardDescription>
+                Please sign in to view your profile and achievements
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="text-center">
+              <Button onClick={() => setShowLoginModal(true)} className="w-full mb-4">
+                Sign In
+              </Button>
+              <Link href="/">
+                <Button variant="outline" className="w-full">
+                  Back to Home
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+        <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} />
+      </>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-muted">

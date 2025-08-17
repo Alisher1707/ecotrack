@@ -16,11 +16,14 @@ const authLimiter = rateLimit({
 // Register new user
 router.post("/register", authLimiter, async (req, res) => {
   try {
-    const { username, email, password, firstName, lastName } = req.body
+    const { name, username, email, password, firstName, lastName } = req.body
+
+    // Use name as username if username not provided
+    const usernameToUse = username || name
 
     // Validation
-    if (!username || !email || !password) {
-      return res.status(400).json({ error: "Username, email, and password are required" })
+    if (!usernameToUse || !email || !password) {
+      return res.status(400).json({ error: "Name, email, and password are required" })
     }
 
     if (password.length < 6) {
@@ -29,20 +32,20 @@ router.post("/register", authLimiter, async (req, res) => {
 
     // Check if user already exists
     const existingUser = await User.findOne({
-      $or: [{ email: email.toLowerCase() }, { username }],
+      $or: [{ email: email.toLowerCase() }, { username: usernameToUse }],
     })
 
     if (existingUser) {
-      return res.status(400).json({ error: "User with this email or username already exists" })
+      return res.status(400).json({ error: "User with this email or name already exists" })
     }
 
     // Create new user
     const user = new User({
-      username,
+      username: usernameToUse,
       email: email.toLowerCase(),
       password,
       profile: {
-        firstName: firstName || "",
+        firstName: firstName || usernameToUse,
         lastName: lastName || "",
       },
     })
@@ -57,11 +60,18 @@ router.post("/register", authLimiter, async (req, res) => {
     // Return user data without password
     const userResponse = {
       id: user._id,
+      name: user.username, // Frontend expects 'name'
       username: user.username,
       email: user.email,
       profile: user.profile,
       gamification: user.gamification,
       preferences: user.preferences,
+      points: user.gamification.points,
+      level: user.gamification.level,
+      streak: user.gamification.streak,
+      achievements: user.gamification.achievements,
+      activeMissions: user.missions.active.map(m => m.missionId),
+      carbonFootprint: user.carbonFootprint.totalEmissions,
     }
 
     res.status(201).json({
@@ -116,12 +126,19 @@ router.post("/login", authLimiter, async (req, res) => {
     // Return user data without password
     const userResponse = {
       id: user._id,
+      name: user.username, // Frontend expects 'name'
       username: user.username,
       email: user.email,
       profile: user.profile,
       gamification: user.gamification,
       preferences: user.preferences,
       isAdmin: user.isAdmin,
+      points: user.gamification.points,
+      level: user.gamification.level,
+      streak: user.gamification.streak,
+      achievements: user.gamification.achievements,
+      activeMissions: user.missions.active.map(m => m.missionId),
+      carbonFootprint: user.carbonFootprint.totalEmissions,
     }
 
     res.json({
@@ -144,7 +161,24 @@ router.get("/me", auth, async (req, res) => {
       return res.status(404).json({ error: "User not found" })
     }
 
-    res.json({ user })
+    const userResponse = {
+      id: user._id,
+      name: user.username, // Frontend expects 'name'
+      username: user.username,
+      email: user.email,
+      profile: user.profile,
+      gamification: user.gamification,
+      preferences: user.preferences,
+      isAdmin: user.isAdmin,
+      points: user.gamification.points,
+      level: user.gamification.level,
+      streak: user.gamification.streak,
+      achievements: user.gamification.achievements,
+      activeMissions: user.missions.active.map(m => m.missionId),
+      carbonFootprint: user.carbonFootprint.totalEmissions,
+    }
+
+    res.json({ data: userResponse })
   } catch (error) {
     console.error("Get profile error:", error)
     res.status(500).json({ error: "Server error" })

@@ -28,7 +28,42 @@ const adminRoutes = require("./routes/admin")
 handleUncaughtException()
 
 const app = express()
+
+// Use environment variable or default to 5000
 const PORT = process.env.PORT || 5000
+
+// Check if port is available
+function checkPortAvailable(port) {
+  return new Promise((resolve) => {
+    const server = require('net').createServer()
+    server.listen(port, () => {
+      server.once('close', () => resolve(true))
+      server.close()
+    })
+    server.on('error', () => resolve(false))
+  })
+}
+
+// Find available port if default is busy
+async function getAvailablePort(preferredPort) {
+  const isAvailable = await checkPortAvailable(preferredPort)
+  if (isAvailable) {
+    return preferredPort
+  }
+  
+  logger.warn(`Port ${preferredPort} is busy, trying alternative ports...`)
+  
+  // Try alternative ports
+  for (let port = preferredPort + 1; port <= preferredPort + 10; port++) {
+    const available = await checkPortAvailable(port)
+    if (available) {
+      logger.info(`Using port ${port} instead of ${preferredPort}`)
+      return port
+    }
+  }
+  
+  throw new Error(`No available ports found near ${preferredPort}`)
+}
 
 // Trust proxy settings (important for deployment behind reverse proxy)
 app.set("trust proxy", 1)
@@ -47,41 +82,84 @@ app.use(express.urlencoded({ extended: true, limit: "10mb" }))
 // Request context logging
 app.use(logRequestContext)
 
-// MongoDB Connection with better configuration
+// MongoDB Connection with better configuration and retry logic
 const mongoOptions = {
   maxPoolSize: 10, // Maintain up to 10 socket connections
   serverSelectionTimeoutMS: 5000, // Keep trying to send operations for 5 seconds
   socketTimeoutMS: 45000, // Close sockets after 45 seconds of inactivity
+  maxIdleTimeMS: 30000, // Close connections after 30 seconds of inactivity
+  family: 4, // Use IPv4, skip trying IPv6
 }
 
-mongoose
-  .connect(process.env.MONGODB_URI || "mongodb://localhost:27017/ecotrack_dev", mongoOptions)
-  .then(() => {
-    logger.info("MongoDB connected successfully", {
-      database: process.env.MONGODB_URI ? "cloud" : "local",
-      environment: process.env.NODE_ENV,
-    })
-  })
-  .catch((err) => {
-    logger.error("MongoDB connection error:", err)
-    logger.warn("Server will start without database connection for development")
-    // Don't exit in development mode, allow server to start without DB
-    if (process.env.NODE_ENV === 'production') {
-      process.exit(1)
+async function connectToMongoDB(retries = 5) {
+  const mongoUri = process.env.MONGODB_URI || "mongodb://localhost:27017/ecotrack_dev"
+  
+  for (let i = 0; i < retries; i++) {
+    try {
+      await mongoose.connect(mongoUri, mongoOptions)
+      logger.info("MongoDB connected successfully", {
+        database: process.env.MONGODB_URI ? "cloud" : "local",
+        environment: process.env.NODE_ENV,
+        attempt: i + 1,
+      })
+      return
+    } catch (err) {
+      const isLastAttempt = i === retries - 1
+      
+      logger.error(`MongoDB connection attempt ${i + 1} failed:`, {
+        error: err.message,
+        isLastAttempt,
+        retryIn: isLastAttempt ? 'none' : '5 seconds'
+      })
+      
+      if (isLastAttempt) {
+        if (process.env.NODE_ENV === 'production') {
+          logger.error("MongoDB connection failed in production. Exiting...")
+          process.exit(1)
+        } else {
+          logger.warn("MongoDB connection failed in development. Server will start without database.")
+          return
+        }
+      }
+      
+      // Wait before retrying (exponential backoff)
+      await new Promise(resolve => setTimeout(resolve, Math.pow(2, i) * 1000))
     }
-  })
+  }
+}
 
-// MongoDB connection event handlers
+// Connect to MongoDB
+connectToMongoDB()
+
+// MongoDB connection event handlers with auto-reconnect
 mongoose.connection.on("error", (err) => {
   logger.error("MongoDB connection error:", err)
+  if (process.env.NODE_ENV === 'production') {
+    // In production, try to reconnect on error
+    setTimeout(() => {
+      logger.info("Attempting to reconnect to MongoDB...")
+      connectToMongoDB(3) // Retry with 3 attempts
+    }, 5000)
+  }
 })
 
 mongoose.connection.on("disconnected", () => {
   logger.warn("MongoDB disconnected")
+  if (process.env.NODE_ENV === 'production') {
+    // In production, try to reconnect
+    setTimeout(() => {
+      logger.info("Attempting to reconnect to MongoDB after disconnection...")
+      connectToMongoDB(3)
+    }, 5000)
+  }
 })
 
 mongoose.connection.on("reconnected", () => {
-  logger.info("MongoDB reconnected")
+  logger.info("MongoDB reconnected successfully")
+})
+
+mongoose.connection.on("connected", () => {
+  logger.info("MongoDB connection established")
 })
 
 // Graceful shutdown for MongoDB
@@ -148,40 +226,59 @@ app.use(handleNotFound)
 // Global error handling middleware (must be last)
 app.use(globalErrorHandler)
 
-// Start server
-const server = app.listen(PORT, () => {
-  logger.info(`🚀 EcoTrack Server started`, {
-    port: PORT,
-    environment: process.env.NODE_ENV,
-    nodeVersion: process.version,
-    timestamp: new Date().toISOString(),
-  })
+// Start server with dynamic port selection
+async function startServer() {
+  try {
+    const availablePort = await getAvailablePort(PORT)
+    
+    const server = app.listen(availablePort, () => {
+      logger.info(`🚀 EcoTrack Server started`, {
+        port: availablePort,
+        environment: process.env.NODE_ENV,
+        nodeVersion: process.version,
+        timestamp: new Date().toISOString(),
+      })
+    })
+
+    // Handle unhandled rejections and SIGTERM
+    handleUnhandledRejection(server)
+    handleSIGTERM(server)
+
+    // Handle server errors
+    server.on("error", (error) => {
+      if (error.syscall !== "listen") {
+        throw error
+      }
+
+      const bind = typeof availablePort === "string" ? "Pipe " + availablePort : "Port " + availablePort
+
+      switch (error.code) {
+        case "EACCES":
+          logger.error(bind + " requires elevated privileges")
+          process.exit(1)
+          break
+        case "EADDRINUSE":
+          logger.error(bind + " is already in use")
+          process.exit(1)
+          break
+        default:
+          throw error
+      }
+    })
+
+    return server
+  } catch (error) {
+    logger.error("Failed to start server:", error)
+    process.exit(1)
+  }
+}
+
+// Start the server
+startServer().then(server => {
+  module.exports = { app, server }
+}).catch(error => {
+  logger.error("Server startup failed:", error)
+  process.exit(1)
 })
 
-// Handle unhandled rejections and SIGTERM
-handleUnhandledRejection(server)
-handleSIGTERM(server)
-
-// Handle server errors
-server.on("error", (error) => {
-  if (error.syscall !== "listen") {
-    throw error
-  }
-
-  const bind = typeof PORT === "string" ? "Pipe " + PORT : "Port " + PORT
-
-  switch (error.code) {
-    case "EACCES":
-      logger.error(bind + " requires elevated privileges")
-      process.exit(1)
-      break
-    case "EADDRINUSE":
-      logger.error(bind + " is already in use")
-      process.exit(1)
-      break
-    default:
-      throw error
-  }
-})
-
-module.exports = { app, server }
+module.exports = { app }

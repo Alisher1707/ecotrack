@@ -18,7 +18,7 @@ interface ShareButtonProps {
 export function ShareButton({
   title,
   text,
-  url = window.location.href,
+  url = typeof window !== 'undefined' ? window.location.href : '',
   hashtags = ["EcoTrack", "ClimateAction", "Sustainability"],
   variant = "outline",
   size = "default",
@@ -84,7 +84,7 @@ export function ShareButton({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        {navigator.share && (
+        {typeof navigator !== 'undefined' && 'share' in navigator && (
           <DropdownMenuItem onClick={handleNativeShare}>
             <Share2 className="h-4 w-4 mr-2" />
             Share via...

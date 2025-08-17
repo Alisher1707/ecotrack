@@ -96,14 +96,16 @@ class GamificationService {
   static async updateStreak(userId) {
     try {
       const user = await User.findById(userId)
-      if (!user) return
+      if (!user) return 0
 
       const now = new Date()
       const lastActivity = user.gamification.lastActivity
-      const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000)
 
       if (lastActivity) {
-        const daysDiff = Math.floor((now - lastActivity) / (24 * 60 * 60 * 1000))
+        // Compare dates by day, not by hours
+        const lastDate = new Date(lastActivity.getFullYear(), lastActivity.getMonth(), lastActivity.getDate())
+        const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+        const daysDiff = Math.floor((todayDate - lastDate) / (24 * 60 * 60 * 1000))
 
         if (daysDiff === 1) {
           // Consecutive day
@@ -129,6 +131,7 @@ class GamificationService {
       return user.gamification.streak
     } catch (error) {
       console.error("Update streak error:", error)
+      return 0
     }
   }
 
@@ -224,10 +227,10 @@ class GamificationService {
         achievements: user.gamification.achievements,
         activeMissions: user.missions.active.length,
         completedMissions: user.missions.completed.length,
-        totalCarbonSaved: user.missions.completed.reduce((total, mission) => {
-          // This would calculate based on mission carbon impact
-          return total + (mission.carbonImpact || 0)
-        }, 0),
+        totalCarbonSaved: 0, // This would be calculated based on actual mission data
+        lastActivity: user.gamification.lastActivity,
+        nextLevelXP: (user.gamification.level + 1) * 1000,
+        progressToNextLevel: (user.gamification.xp % 1000) / 1000,
       }
     } catch (error) {
       console.error("Get user stats error:", error)

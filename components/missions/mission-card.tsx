@@ -9,8 +9,9 @@ import type { Mission } from "@/app/missions/page"
 
 interface MissionCardProps {
   mission: Mission
-  onStart: () => void
-  onComplete: () => void
+  onStart: () => Promise<void>
+  onComplete: () => Promise<void>
+  loading?: boolean
 }
 
 const categoryIcons = {

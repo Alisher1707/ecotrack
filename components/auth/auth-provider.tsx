@@ -63,9 +63,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const response = await apiClient.login(email, password)
       if (response.success && response.data) {
-        const { user: userData, token } = response.data
-        apiClient.setToken(token)
-        setUser(userData)
+        // Handle both nested and direct response formats
+        const responseData = response.data
+        const userData = responseData.user || responseData
+        const token = responseData.token
+        
+        if (token && userData) {
+          apiClient.setToken(token)
+          setUser(userData)
+        } else {
+          throw new Error("Invalid response format")
+        }
       } else {
         throw new Error(response.error || "Login failed")
       }
@@ -81,9 +89,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const response = await apiClient.register(email, password, name)
       if (response.success && response.data) {
-        const { user: userData, token } = response.data
-        apiClient.setToken(token)
-        setUser(userData)
+        // Handle both nested and direct response formats
+        const responseData = response.data
+        const userData = responseData.user || responseData
+        const token = responseData.token
+        
+        if (token && userData) {
+          apiClient.setToken(token)
+          setUser(userData)
+        } else {
+          throw new Error("Invalid response format")
+        }
       } else {
         throw new Error(response.error || "Registration failed")
       }

@@ -10,8 +10,10 @@ import type { Mission } from "@/app/missions/page"
 
 interface MissionProgressProps {
   mission: Mission
-  onComplete: () => void
-  onAbandon: () => void
+  onComplete: () => Promise<void>
+  onAbandon: () => Promise<void>
+  onProgressUpdate?: (progress: number) => Promise<void>
+  loading?: boolean
 }
 
 const categoryIcons = {

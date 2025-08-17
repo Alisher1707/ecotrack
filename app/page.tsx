@@ -1,10 +1,24 @@
+"use client"
+
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Leaf, Target, Users, Award, Calculator, BookOpen, TrendingUp, Trophy } from "lucide-react"
 import Link from "next/link"
+import { useAuth } from "@/components/auth/auth-provider"
+import { LoginModal } from "@/components/auth/login-modal"
 
 export default function HomePage() {
+  const { user } = useAuth()
+  const [showLoginModal, setShowLoginModal] = useState(false)
+
+  const handleProfileClick = () => {
+    if (!user) {
+      setShowLoginModal(true)
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-muted">
       {/* Header */}
@@ -22,16 +36,28 @@ export default function HomePage() {
               <Link href="/community">
                 <Button variant="ghost">Community</Button>
               </Link>
-              <Link href="/profile">
-                <Button variant="ghost">Profile</Button>
-              </Link>
+              {user ? (
+                <Link href="/profile">
+                  <Button variant="ghost">Profile</Button>
+                </Link>
+              ) : (
+                <Button variant="ghost" onClick={handleProfileClick}>
+                  Profile
+                </Button>
+              )}
               <Link href="/leaderboard">
                 <Button variant="ghost">Leaderboard</Button>
               </Link>
               <Link href="/admin">
                 <Button variant="ghost">Admin</Button>
               </Link>
-              <Button>Get Started</Button>
+              {user ? (
+                <Link href="/profile">
+                  <Button variant="outline">{user.name || 'Profile'}</Button>
+                </Link>
+              ) : (
+                <Button onClick={() => setShowLoginModal(true)}>Get Started</Button>
+              )}
             </div>
           </div>
         </div>
@@ -186,6 +212,9 @@ export default function HomePage() {
           <p>&copy; 2024 EcoTrack. Making the world greener, one step at a time.</p>
         </div>
       </footer>
+
+      {/* Login Modal */}
+      <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} />
     </div>
   )
 }

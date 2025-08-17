@@ -33,9 +33,9 @@ class ApiClient {
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
     const url = `${this.baseURL}${endpoint}`
 
-    const headers: HeadersInit = {
+    const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      ...options.headers,
+      ...(options.headers as Record<string, string> || {}),
     }
 
     if (this.token) {
@@ -43,29 +43,93 @@ class ApiClient {
     }
 
     try {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 30000) // 30 second timeout
+
       const response = await fetch(url, {
         ...options,
         headers,
+        signal: controller.signal,
       })
 
-      const data = await response.json()
+      clearTimeout(timeoutId)
 
-      if (!response.ok) {
+      let data
+      try {
+        data = await response.json()
+      } catch (jsonError) {
         return {
           success: false,
-          error: data.message || "An error occurred",
+          error: `Invalid JSON response: ${response.statusText}`,
         }
       }
 
-      return {
+      if (!response.ok) {
+        // Handle specific HTTP status codes
+        switch (response.status) {
+          case 401:
+            // Token expired or invalid, clear it
+            this.setToken(null)
+            return {
+              success: false,
+              error: "Authentication expired. Please log in again.",
+            }
+          case 403:
+            return {
+              success: false,
+              error: "Access denied. You don't have permission to perform this action.",
+            }
+          case 404:
+            return {
+              success: false,
+              error: "Resource not found.",
+            }
+          case 429:
+            return {
+              success: false,
+              error: "Too many requests. Please try again later.",
+            }
+          case 500:
+            return {
+              success: false,
+              error: "Server error. Please try again later.",
+            }
+          default:
+            return {
+              success: false,
+              error: data.error || data.message || `HTTP ${response.status}: ${response.statusText}`,
+            }
+        }
+      }
+
+      const result = {
         success: true,
         data: data.data || data,
         message: data.message,
       }
+      
+      // Debug logging for auth endpoints
+      if (endpoint.includes('/auth/')) {
+        console.log('API Response:', { endpoint, data, result })
+      }
+      
+      return result
     } catch (error) {
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          return {
+            success: false,
+            error: "Request timeout. Please check your connection and try again.",
+          }
+        }
+        return {
+          success: false,
+          error: error.message.includes('fetch') ? "Network error. Please check your connection." : error.message,
+        }
+      }
       return {
         success: false,
-        error: error instanceof Error ? error.message : "Network error",
+        error: "An unexpected error occurred.",
       }
     }
   }
@@ -81,12 +145,17 @@ class ApiClient {
   async register(email: string, password: string, name: string) {
     return this.request<{ user: any; token: string }>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ email, password, name }),
+      body: JSON.stringify({ 
+        email, 
+        password, 
+        name,
+        username: name  // Send both name and username for backward compatibility
+      }),
     })
   }
 
   async getProfile() {
-    return this.request<any>("/auth/profile")
+    return this.request<any>("/auth/me")
   }
 
   // Carbon footprint methods
@@ -104,7 +173,13 @@ class ApiClient {
   // Mission methods
   async getMissions(category?: string) {
     const query = category ? `?category=${category}` : ""
-    return this.request<any[]>(`/missions${query}`)
+    const response = await this.request<{ missions: any[] }>(`/missions${query}`)
+    if (response.success && response.data) {
+      // Handle both direct array response and nested missions response
+      const missions = Array.isArray(response.data) ? response.data : response.data.missions || []
+      return { ...response, data: missions }
+    }
+    return response
   }
 
   async startMission(missionId: string) {
